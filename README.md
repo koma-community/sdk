@@ -26,7 +26,7 @@ For full engine installation details and wire-level guarantees, see Koma's [Open
 
 ## Installation
 
-### From npm *(once published)*
+### From npm
 
 ```sh
 npm install @koma-community/sdk
