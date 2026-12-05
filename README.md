@@ -189,6 +189,14 @@ npm pack --pack-destination /tmp
 
 `npm run build` emits ESM JS and `.d.ts` into `dist`. Build before packing; intentionally no install/prepare hooks. Tests use Python 3 and the fake adapter from the sibling Koma checkout at `../koma/src-core-sdk/conformance/fake_adapter.py`. Set `KOMA_TEST_ADAPTER` to an absolute path for a different checkout and `PYTHON` to select the interpreter. Real examples intentionally submit provider-backed inference. Windows/Linux runtime verification is separate from source portability.
 
+## Publishing to npm
+
+Use an npm account with two-factor authentication and publish access to the `koma-community` organization. For the initial release, run `npm login`, `npm ci`, `npm test`, and `npm publish --access public` from this repository. Publish the SDK before the ACP adapter.
+
+For subsequent releases, open the npm package settings and add a GitHub Actions trusted publisher. Set the organization to `koma-community`, repository to `sdk`, and workflow filename to `publish.yml`. Leave the environment empty and enable direct publishing. Configure this when you are ready to release the next version. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+
+On an up-to-date `main`, run `npm version patch` and `git push --follow-tags origin main`. Pull requests and pushes to main run tests. A version tag such as `v0.1.1` also publishes the tested tarball after the tag matches the package version.
+
 ## License
 
 The Koma SDK is licensed under the [Apache License, Version 2.0](LICENSE).

@@ -1,0 +1,52 @@
+name: Test and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the Koma conformance adapter
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/aula-id/koma/453e9b2b83d2f89d73f3b45da0aa92a395703747/src-core-sdk/conformance/fake_adapter.py -o "$RUNNER_TEMP/fake_adapter.py"
+          echo "bb363702e7fd48d2765c7a620f0f3b84ff12d1b2c69a13503c193350fabf4782  $RUNNER_TEMP/fake_adapter.py" | sha256sum -c -
+          echo "KOMA_TEST_ADAPTER=$RUNNER_TEMP/fake_adapter.py" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm test
+      - name: Check release tag against package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/koma-community-*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - run: npm publish ./*.tgz --access public --registry=https://registry.npmjs.org

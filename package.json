@@ -10,6 +10,6 @@
   "scripts": { "prepack": "npm run build", "build": "tsc -p tsconfig.json", "test": "npm run build && node --test test/*.test.mjs" },
   "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.8.0" },
   "publishConfig": { "access": "public" },
-  "repository": { "type": "git", "url": "git+ssh://git@github.com/koma-community/sdk.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/koma-community/sdk.git" },
   "license": "Apache-2.0"
 }
