@@ -56,3 +56,24 @@ test('wrong shapes are protocol errors', () => {
   assert.throws(() => validateEvent({ type: 'event', event: 'room.line', seq: 1, epoch: 'e', line: { ...line, line_seq: 0 } }), SdkError);
   assert.throws(() => validateEvent({ type: 'event', event: 'room.gap', seq: 1, epoch: 'e', after_line_seq: 1, dropped_lines: -1, dropped_deltas: 0 }), SdkError);
 });
+
+test('state messages may carry tool calls and subagents', () => {
+  const state = {
+    revision: 1, external_approvals: true, pending_approval: null, gate: null,
+    session_id: 's', cwd: '/w', model_id: 'm',
+    policy: { plan: 'forbid', approval: 'reject' }, turn: null,
+    working: false, awaiting_approval: false, approval_reason: null, pending_count: 0,
+    messages: [
+      { role: 'assistant', content: '', tool_calls: [{ id: 'c1', name: 'bash', arguments: '{}' }] },
+      { role: 'tool', content: 'ok', tool_call_id: 'c1' },
+    ],
+    subagents: [{ id: 1, name: 'scout', label: 'find docs', status: 'running', detached: false, blocking: true, steps: 1 }],
+    streaming: null,
+  };
+  validateEvent({ type: 'event', event: 'state', seq: 1, state, resynced: false });
+  const legacy = { ...state };
+  delete legacy.subagents;
+  validateEvent({ type: 'event', event: 'state', seq: 1, state: legacy, resynced: false });
+  assert.throws(() => validateEvent({ type: 'event', event: 'state', seq: 1, state: { ...state, messages: [{ role: 'assistant', content: '', tool_calls: [{ id: 'c1' }] }] }, resynced: false }), SdkError);
+  assert.throws(() => validateEvent({ type: 'event', event: 'state', seq: 1, state: { ...state, subagents: [{ id: 1 }] }, resynced: false }), SdkError);
+});

@@ -1,6 +1,6 @@
 {
   "name": "@koma-community/sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Dependency-free Node.js client for the Koma SDK adapter",
   "type": "module",
   "engines": {

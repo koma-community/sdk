@@ -21,7 +21,24 @@ export function validateState(x: unknown): void {
   bool(x.working); bool(x.awaiting_approval); nullableString(x.approval_reason); nullableString(x.streaming);
   if (!Number.isInteger(x.pending_count) || (x.pending_count as number) < 0 || (x.pending_count as number) > 5) throw new SdkError('protocol', 'Invalid pending_count');
   if (!Array.isArray(x.messages)) throw new SdkError('protocol', 'Expected messages array');
-  for (const m of x.messages) { object(m); member(m.role, ['system', 'user', 'assistant', 'tool']); string(m.content); }
+  for (const m of x.messages) stateMessage(m);
+  if (x.subagents !== undefined) {
+    list(x.subagents, (s) => {
+      object(s);
+      int(s.id); string(s.name); string(s.label); string(s.status);
+      bool(s.detached); bool(s.blocking); int(s.steps);
+    });
+  }
+}
+/** A message may carry an assistant `tool_calls` array and/or a `tool_call_id`; older adapters omit both. */
+function stateMessage(m: unknown): void {
+  object(m);
+  member(m.role, ['system', 'user', 'assistant', 'tool']);
+  string(m.content);
+  if (m.tool_calls !== undefined) {
+    list(m.tool_calls, (c) => { object(c); string(c.id, true); string(c.name, true); string(c.arguments); });
+  }
+  if (m.tool_call_id !== undefined) string(m.tool_call_id, true);
 }
 function names(x: unknown, what: string): x is string[] {
   if (!Array.isArray(x) || !x.every(c => typeof c === 'string') || new Set(x).size !== x.length) throw new SdkError('protocol', `Invalid ${what}`);
@@ -414,6 +431,7 @@ export function validateResult(method: Method, result: unknown, params: Record<s
     string(result.effort, true); nullableString(result.main_model_uuid); bool(result.superseded); optionalInfo(result); return;
   }
   if (method === 'config.limits.get' || method === 'config.limits.set') { validateLimits(result); optionalInfo(result); return; }
+  if (method === 'config.internet.set') { member(result.internet_mode, ['simple', 'full']); return; }
   if (method === 'sessions.info') { validateSessionInfo(result.session_info); return; }
   if (method === 'sessions.list') { cursorPage(result, 'sessions', validateSessionRow, 500); return; }
   if (method === 'sessions.rename') {

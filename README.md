@@ -147,6 +147,9 @@ if (effort.options.includes('high')) {
 await session.setLimits({ max_output_tokens: 4096 }); // 0 means auto
 console.log(await session.getLimits(), (await session.info()).limits);
 
+await session.setInternet({ mode: 'full' }); // 'simple' | 'full'
+console.log(await session.getState()); // state.messages carry tool_calls/tool_call_id; state.subagents lists minions
+
 await session.clearMainPin(); // clears session Main pin; effort resets
 console.log(session.requestsRemaining);
 ```

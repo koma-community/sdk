@@ -1,7 +1,10 @@
 export const METHODS = ['create', 'resume', 'state', 'submit', 'enqueue', 'interrupt', 'interrupt_and_submit', 'approve', 'configure', 'detach'] as const;
 /** The ten v1 methods. hello `capabilities` always lists exactly these. */
 export type V1Method = typeof METHODS[number];
-export const CONFIG_METHODS = ['config.get', 'config.providers.delete', 'config.models.delete', 'config.roles.unassign', 'config.tool_policy.set', 'config.subagent_risky.set', 'config.skill_roots.set', 'config.effort.get', 'config.effort.set', 'config.limits.get', 'config.limits.set'] as const;
+export type InternetMode = 'simple' | 'full';
+export interface InternetSetParams { mode: InternetMode }
+export interface InternetSetResult { internet_mode: InternetMode }
+export const CONFIG_METHODS = ['config.get', 'config.providers.delete', 'config.models.delete', 'config.roles.unassign', 'config.tool_policy.set', 'config.subagent_risky.set', 'config.skill_roots.set', 'config.effort.get', 'config.effort.set', 'config.limits.get', 'config.limits.set', 'config.internet.set'] as const;
 export type ConfigMethod = typeof CONFIG_METHODS[number];
 export const SESSION_METHODS = ['sessions.info', 'sessions.list', 'sessions.rename', 'sessions.delete', 'sessions.stop', 'sessions.transcript'] as const;
 export const USAGE_METHODS = ['usage.query'] as const;
@@ -25,11 +28,26 @@ export interface ConfigureResult {
 }
 export interface ResumeOptions { session_id: string; policy?: Policy; external_approvals?: boolean }
 export type Turn = { id: string; state: 'running'; error: string | null } | { id: string; state: 'finished' | 'interrupted' | 'failed'; error: string | null };
+/** One tool call the assistant requested. `arguments` is the model's raw JSON string. */
+export interface ToolCall { id: string; name: string; arguments: string }
+/** One committed conversation message. Tool metadata is absent on older adapters. */
+export interface StateMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+}
+/** A sub-agent (minion) the session spawned. Metadata only; its own chat never enters the parent state. */
+export interface Subagent {
+  id: number; name: string; label: string; status: string;
+  detached: boolean; blocking: boolean; steps: number;
+}
 export interface State {
   revision: number; external_approvals: boolean; pending_approval: { call_id: string; reason: string | null } | null; gate: { kind: "tool" | "plan" | "mission" | "unknown"; reason: string | null; supported: boolean } | null;
   session_id: string; cwd: string; model_id: string; policy: Policy; turn: Turn | null;
   working: boolean; awaiting_approval: boolean; approval_reason: string | null;
-  pending_count: number; messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string }[];
+  pending_count: number; messages: StateMessage[];
+  subagents?: Subagent[];
   streaming: string | null;
 }
 export interface Reason { code: string; message: string }
